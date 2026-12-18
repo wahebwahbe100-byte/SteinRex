@@ -410,16 +410,17 @@
     if(comparison){
       const picker=$('.compare-picker',comparison);
       const frames=$$('.compare',comparison);
-      const updateFrame=frame=>{
+      const updateFrame=(frame,position)=>{
         if(frame.hidden || !frame.clientWidth)return;
         const range=$('input[type="range"]',frame);
         const before=$('.before',frame);
         const after=$('.after',frame);
         const part=Number(range.value);
-        const divider=frame.clientWidth*part/100;
+        const percent=position??part;
+        const divider=frame.clientWidth*percent/100;
         const showBefore=divider>=before.offsetLeft+before.offsetWidth+6;
         const showAfter=divider<=after.offsetLeft-6;
-        frame.style.setProperty('--pct',part+'%');
+        frame.style.setProperty('--pct',percent+'%');
         before.style.opacity=showBefore?'1':'0';
         after.style.opacity=showAfter?'1':'0';
         range.setAttribute('aria-valuetext',before.textContent+' '+part+' Prozent, '+after.textContent+' '+(100-part)+' Prozent');
@@ -428,43 +429,89 @@
       for(const frame of frames){
         const range=$('input[type="range"]',frame);
         range.addEventListener('input',()=>updateFrame(frame),opts);
-        if(!window.PointerEvent)continue;
-        // Der ganze Bildbereich reagiert auf Ziehen. Der Regler bleibt per Tastatur bedienbar.
+        const nativeTouch='ontouchstart' in window;
+        if(!window.PointerEvent && !nativeTouch)continue;
         frame.classList.add('is-interactive');
-        let drag=null;
-        function followPointer(event){
+        const grip=$('.compare-grip',frame);
+        let drag=null,paint=0;
+        function draw(){
+          paint=0;
+          // Auch während der Einblendung zählt die aktuelle Position des Bildes.
           const rect=frame.getBoundingClientRect();
           if(!rect.width)return;
-          range.value=String(Math.round(100*(event.clientX-rect.left)/rect.width));
-          updateFrame(frame);
+          const percent=Math.max(0,Math.min(100,(drag.x-rect.left-drag.offset)*100/rect.width));
+          range.value=String(Math.round(percent));
+          updateFrame(frame,percent);
         }
-        frame.addEventListener('pointerdown',event=>{
-          if(!event.isPrimary || event.button!==0 || drag)return;
-          frame.setPointerCapture(event.pointerId);
-          drag={id:event.pointerId,x:event.clientX,y:event.clientY,active:event.pointerType==='mouse'};
-          if(drag.active){
-            event.preventDefault();
-            range.focus({preventScroll:true});
-            followPointer(event);
-          }
-        },opts);
-        frame.addEventListener('pointermove',event=>{
-          if(!drag || event.pointerId!==drag.id)return;
+        function start(point,mouse=false){
+          // Am Trennstrich sofort greifen, auch bei einer zunächst senkrechten Bewegung.
+          const onGrip=point.target===grip && !mouse;
+          const offset=onGrip ? point.clientX-grip.getBoundingClientRect().left-grip.offsetWidth/2 : 0;
+          drag={id:point.identifier??point.pointerId,touch:point.identifier!=null,
+            x:point.clientX,startX:point.clientX,startY:point.clientY,
+            offset,active:onGrip||mouse,tap:true};
+          if(mouse)draw();
+        }
+        function move(point){
           if(!drag.active){
-            // Beim vertikalen Scrollen den Bildausschnitt unverändert lassen.
-            const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);
-            if(Math.max(dx,dy)<5)return;
-            if(dy>dx){drag=null;return}
+            const dx=Math.abs(point.clientX-drag.startX),dy=Math.abs(point.clientY-drag.startY);
+            if(Math.max(dx,dy)<3)return;
+            drag.tap=false;
+            if(dx<dy*.65)return;
             drag.active=true;
           }
-          followPointer(event);
-        },opts);
-        function endDrag(event){
-          if(!drag || event.pointerId!==drag.id)return;
-          if(event.type==='pointerup')followPointer(event);
+          drag.x=point.clientX;
+          if(!paint)paint=requestAnimationFrame(draw);
+        }
+        function finish(point){
+          if(paint)cancelAnimationFrame(paint);
+          paint=0;
+          if(point && (drag.active || drag.tap)){
+            drag.x=point.clientX;
+            draw();
+          }
           drag=null;
         }
-        for(const name of ['pointerup','pointercancel','lostpointercapture'])frame.addEventListener(name,endDrag,opts);
+        // Touch bleibt dem Startziel zugeordnet, auch außerhalb des Bildes.
+        frame.addEventListener('touchstart',event=>{
+          if(event.touches.length!==1)return;
+          if(drag?.touch)finish(null);
+          if(!drag)start(event.touches[0]);
+        },{...opts,passive:true});
+        frame.addEventListener('touchmove',event=>{
+          if(!drag?.touch)return;
+          const finger=Array.from(event.changedTouches).find(t=>t.identifier===drag.id);
+          if(!finger)return;
+          move(finger);
+          if(drag.active && event.cancelable)event.preventDefault();
+        },{...opts,passive:false});
+        function endTouch(event){
+          if(!drag?.touch)return;
+          const finger=Array.from(event.changedTouches).find(t=>t.identifier===drag.id);
+          if(finger)finish(event.type==='touchend'?finger:null);
+          else if(!event.touches.length)finish(null);
+        }
+        for(const name of ['touchend','touchcancel'])frame.addEventListener(name,endTouch,{...opts,passive:true});
+        frame.addEventListener('pointerdown',event=>{
+          if(drag || !event.isPrimary || event.button!==0 || (nativeTouch && event.pointerType==='touch'))return;
+          frame.setPointerCapture(event.pointerId);
+          const mouse=event.pointerType==='mouse';
+          if(mouse){
+            event.preventDefault();
+            range.focus({preventScroll:true});
+          }
+          start(event,mouse);
+        },opts);
+        frame.addEventListener('pointermove',event=>{
+          if(drag && !drag.touch && event.pointerId===drag.id)move(event);
+        },opts);
+        function endPointer(event){
+          if(!drag || drag.touch || event.pointerId!==drag.id)return;
+          if(event.type==='lostpointercapture' && event.target!==frame)return;
+          finish(event.type==='pointerup'?event:null);
+        }
+        for(const name of ['pointerup','pointercancel','lostpointercapture'])frame.addEventListener(name,endPointer,opts);
+        opts.signal.addEventListener('abort',()=>finish(null),{once:true});
       }
       if(picker){
         const choices=$$('button',picker).map(button=>{
@@ -524,7 +571,7 @@
         });
         picker.hidden=false;
       }
-      const refresh=()=>frames.forEach(updateFrame);
+      const refresh=()=>frames.forEach(frame=>updateFrame(frame));
       window.addEventListener('resize',refresh,opts);
       window.addEventListener('pageshow',refresh,opts);
       document.fonts.ready.then(refresh);
