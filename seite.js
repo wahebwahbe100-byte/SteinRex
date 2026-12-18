@@ -428,29 +428,43 @@
       for(const frame of frames){
         const range=$('input[type="range"]',frame);
         range.addEventListener('input',()=>updateFrame(frame),opts);
-        if(!picker)continue;
-        function followMouse(event){
-          const rect=range.getBoundingClientRect();
+        if(!window.PointerEvent)continue;
+        // Der ganze Bildbereich reagiert auf Ziehen. Der Regler bleibt per Tastatur bedienbar.
+        frame.classList.add('is-interactive');
+        let drag=null;
+        function followPointer(event){
+          const rect=frame.getBoundingClientRect();
           if(!rect.width)return;
           range.value=String(Math.round(100*(event.clientX-rect.left)/rect.width));
           updateFrame(frame);
         }
-        range.addEventListener('pointerdown',event=>{
-          if(!desktop.matches || event.pointerType!=='mouse' || event.button!==0 || !event.isPrimary || !range.setPointerCapture)return;
-          event.preventDefault();
-          range.focus({preventScroll:true});
-          range.setPointerCapture(event.pointerId);
-          followMouse(event);
-        },opts);
-        range.addEventListener('pointermove',event=>{
-          if(desktop.matches && event.pointerType==='mouse' && range.hasPointerCapture(event.pointerId))followMouse(event);
-        },opts);
-        range.addEventListener('pointerup',event=>{
-          if(desktop.matches && event.pointerType==='mouse' && range.hasPointerCapture(event.pointerId)){
-            followMouse(event);
-            range.releasePointerCapture(event.pointerId);
+        frame.addEventListener('pointerdown',event=>{
+          if(!event.isPrimary || event.button!==0 || drag)return;
+          frame.setPointerCapture(event.pointerId);
+          drag={id:event.pointerId,x:event.clientX,y:event.clientY,active:event.pointerType==='mouse'};
+          if(drag.active){
+            event.preventDefault();
+            range.focus({preventScroll:true});
+            followPointer(event);
           }
         },opts);
+        frame.addEventListener('pointermove',event=>{
+          if(!drag || event.pointerId!==drag.id)return;
+          if(!drag.active){
+            // Beim vertikalen Scrollen den Bildausschnitt unverändert lassen.
+            const dx=Math.abs(event.clientX-drag.x),dy=Math.abs(event.clientY-drag.y);
+            if(Math.max(dx,dy)<5)return;
+            if(dy>dx){drag=null;return}
+            drag.active=true;
+          }
+          followPointer(event);
+        },opts);
+        function endDrag(event){
+          if(!drag || event.pointerId!==drag.id)return;
+          if(event.type==='pointerup')followPointer(event);
+          drag=null;
+        }
+        for(const name of ['pointerup','pointercancel','lostpointercapture'])frame.addEventListener(name,endDrag,opts);
       }
       if(picker){
         const choices=$$('button',picker).map(button=>{
