@@ -261,9 +261,27 @@
     const list = $('.services-popover', group);
     const links = $$('a', list);
     const compact = matchMedia('(max-width:960px)');
-    let closeTimer;
-    function showServices(open) {
+    const allServices = $('.services-all', list);
+    // Links, Reihenfolge und kompakte Navigation der bestehenden Seiten beibehalten.
+    if (!$('.services-intro', allServices)) {
+      const intro = document.createElement('div');
+      intro.className = 'services-intro';
+      const label = document.createElement('span');
+      label.className = 'kicker';
+      label.textContent = 'Unsere Expertise';
+      const title = document.createElement('strong');
+      title.textContent = 'Garten- und Landschaftsbau in Berlin und Umgebung.';
+      intro.append(label, title);
+      allServices.prepend(intro);
+      const more = document.createElement('span');
+      more.className = 'services-more';
+      more.textContent = ' ansehen';
+      $('a', allServices).insertBefore(more, $('.icon', allServices));
+    }
+    let closeTimer, openedByHover = false;
+    function showServices(open, hover = false) {
       clearTimeout(closeTimer);
+      openedByHover = open && hover;
       list.hidden = !open;
       expand.setAttribute('aria-expanded', String(open));
       if (open) list.scrollTop = 0;
@@ -276,7 +294,8 @@
       if (state) nav.scrollTop = 0;
     }
     group.addEventListener('pointerenter', event => {
-      if (event.pointerType === 'mouse' && !compact.matches) showServices(true);
+      clearTimeout(closeTimer);
+      if (event.pointerType === 'mouse' && !compact.matches && list.hidden) showServices(true, true);
     }, opts);
     group.addEventListener('pointerleave', event => {
       if (event.pointerType !== 'mouse' || compact.matches) return;
@@ -286,15 +305,26 @@
       }, 160);
     }, opts);
     opts.signal.addEventListener('abort', () => clearTimeout(closeTimer), {once:true});
-    expand.addEventListener('click', () => showServices(list.hidden), opts);
+    expand.addEventListener('click', event => {
+      // Der erste Mausklick auf den Pfeil hält das durch Hover geöffnete Menü offen.
+      showServices(list.hidden || (openedByHover && event.detail > 0));
+    }, opts);
     group.addEventListener('focusout', event => {
       if (!group.contains(event.relatedTarget)) showServices(false);
     }, opts);
     group.addEventListener('keydown', event => {
+      const at = links.indexOf(event.target);
+      if (!compact.matches && (event.key === 'ArrowRight' || event.key === 'ArrowLeft')) {
+        const count = links.length - 1;
+        if (at < 0 || at >= count) return;
+        event.preventDefault();
+        const step = Math.ceil(count / 3);
+        links[loop(at + (event.key === 'ArrowRight' ? step : -step), count)].focus();
+        return;
+      }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
       const direction = event.key === 'ArrowDown' ? 1 : -1;
-      const at = links.indexOf(event.target);
       if (list.hidden) showServices(true);
       links[at < 0 ? (direction > 0 ? 0 : links.length - 1) : loop(at + direction,links.length)].focus();
     }, opts);

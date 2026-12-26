@@ -2076,10 +2076,6 @@ body:has(dialog[open],.menu[aria-expanded="true"]) .wa-contact{visibility:hidden
 .services-toggle[aria-expanded=true] .icon{transform:rotate(180deg)}
 .services-nav:has(.services-toggle[aria-expanded=true])>.services-nav-link:after{transform:scaleX(1)}
 .services-popover{
- position:absolute;z-index:2;left:-20px;top:100%;width:clamp(268px,19vw,308px);
- background:#fefefb;padding:8px;border:1px solid #dfe5dc;border-radius:15px;
- max-height:calc(100vh - var(--bar) - 12px);max-height:calc(100dvh - var(--bar) - 12px);
- overflow:auto;overscroll-behavior:contain;box-shadow:0 12px 40px #061e1724,0 3px 8px #061e170b;
  font-size:clamp(.95rem,1.05vw,1.06rem);line-height:1.3
 }
 .services-popover ul{padding:0;margin:0;list-style:none}
@@ -2096,13 +2092,69 @@ body:has(dialog[open],.menu[aria-expanded="true"]) .wa-contact{visibility:hidden
 .services-all a{justify-content:space-between;font-weight:700}
 .services-all .icon{width:19px;height:19px}
 .services-all a:is(:hover,:focus-visible){background:var(--lime)}
-@media(min-width:961px) and (prefers-reduced-motion:no-preference){
- .services-popover:not([hidden]){animation:services-in .16s ease-out}
- @keyframes services-in{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:none}}
+.services-intro,.services-more{display:none}
+@media(min-width:961px){
+ /* Die Kopfzeile bildet den Bezug für das gesamte Leistungsmenü. */
+ #hauptmenu,.services-nav{height:100%}
+ .services-nav{position:static}
+ .services-popover{
+  --menu-accent:#216c4b;
+  position:absolute;z-index:2;inset:100% 0 auto;display:grid;
+  grid-template-columns:27% minmax(0,1fr);align-items:center;
+  padding-inline:max(var(--gutter),calc((100% - var(--max))/2));
+  padding-block:clamp(32px,3.2vw,52px);
+  max-height:calc(100vh - var(--bar));max-height:calc(100dvh - var(--bar));
+  overflow:auto;overscroll-behavior:contain;
+  background:#fff;border-top:1px solid #dfe6df;box-shadow:0 12px 20px -14px #061e1736;
+  font-size:clamp(.9375rem,1.055vw,1.08rem);letter-spacing:-.018em;font-weight:400
+ }
+ .services-all{grid-area:1/1;border:0;margin:0;padding:0 2.4vw 0 0}
+ .services-intro{display:block}
+ .services-intro .kicker{
+  font-size:clamp(.72rem,.85vw,.875rem);letter-spacing:.085em;line-height:1.35;
+  gap:13px;font-weight:700;color:var(--menu-accent);margin-bottom:clamp(12px,1vw,17px)
+ }
+ .services-intro .kicker:before{width:clamp(26px,2.2vw,36px);height:2px}
+ .services-intro strong{
+  display:block;font-size:clamp(1.25rem,1.62vw,1.68rem);line-height:1.18;
+  font-weight:700;letter-spacing:-.041em;max-width:12em;text-wrap:balance
+ }
+ .services-all a{
+  display:inline-block;min-height:0;padding:0 0 .42em;margin-top:clamp(15px,1.28vw,22px);
+  color:var(--menu-accent);border-radius:0;font-size:.97em
+ }
+ .services-more{display:inline}
+ .services-all .icon{display:none}
+ .services-all a:after{
+  display:block;bottom:0;background:currentColor;height:1.5px;transform:scaleX(.22)
+ }
+ .services-all a:is(:hover,:focus-visible){background:transparent;color:var(--green)}
+ .services-all a:is(:hover,:focus-visible):after{transform:scaleX(1)}
+ .services-all a:focus-visible{outline-offset:4px}
+ .services-popover ul{
+  grid-area:1/2;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));
+  grid-template-rows:repeat(3,auto);grid-auto-flow:column;align-items:center;
+  row-gap:clamp(8px,1.02vw,17px)
+ }
+ .services-popover li a{
+  border-radius:6px;min-height:44px;line-height:1.35;width:max-content;max-width:100%;
+  gap:clamp(10px,.92vw,16px);padding:9px 12px;transition:background .18s,color .18s;
+ }
+ .services-popover li .icon{
+  width:clamp(20px,1.48vw,24px);height:auto;aspect-ratio:1;stroke-width:1.65;
+  color:var(--menu-accent);transition:transform .18s
+ }
+ .services-popover li a:is(:hover,:focus-visible){color:#145337;background:#f1f6ee}
+ .services-popover li a[aria-current]{background:#ebf4dc;font-weight:600}
+ .services-popover li a:is(:hover,:focus-visible) .icon{transform:translateY(-1px)}
 }
 @media(min-width:961px) and (max-height:580px){
- .services-popover{width:488px}
- .services-popover ul{display:grid;grid-template-columns:repeat(2,1fr)}
+ .services-popover{padding-block:20px}
+ .services-popover ul{row-gap:5px}
+}
+@media(min-width:961px) and (prefers-reduced-motion:no-preference){
+ .services-popover:not([hidden]){animation:services-in .18s ease-out}
+ @keyframes services-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
 }
 @media(max-width:960px){
  #hauptmenu{max-height:calc(100vh - var(--bar));max-height:calc(100dvh - var(--bar));overflow-y:auto;overscroll-behavior:contain}
