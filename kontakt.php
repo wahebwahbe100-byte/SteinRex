@@ -52,7 +52,7 @@ $service = inputField($fields, 'service', 100);
 $reference = inputField($fields, 'reference', 300, true);
 if (!filter_var($email, FILTER_VALIDATE_EMAIL) || !in_array($service, [
     'Allgemeine Anfrage', 'Pflasterarbeiten', 'Terrassenbau', 'Zaunbau', 'Wege & Treppen',
-    'Baggerarbeiten', 'Entwässerung', 'Ortstermin'
+    'Baggerarbeiten', 'Entwässerung', 'Abbrucharbeiten', 'Grünpflege', 'Grünschnitt', 'Ortstermin'
 ], true)) reply(422, 'invalid');
 
 // Begrenztes Zeitfenster. Nur Zähler und temporäre Hashwerte, keine Nachrichten.

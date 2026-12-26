@@ -1,6 +1,19 @@
 'use strict';
 (() => {
   const offline = typeof previewData !== 'undefined';
+  // Über file:// gibt es keinen Server, der Verzeichnislinks auflöst.
+  if (!offline && location.protocol === 'file:') {
+    function restoreFileLinks(root) {
+      root.querySelectorAll('a[href]').forEach(a => {
+        const path = a.getAttribute('href');
+        if (/^(?!\/|[a-z]+:)[^?#]*\/(?=[?#]|$)/i.test(path)) {
+          a.setAttribute('href', path.replace(/^[^?#]+/, part => part + 'index.html'));
+        }
+      });
+      root.querySelectorAll('template').forEach(t => restoreFileLinks(t.content));
+    }
+    restoreFileLinks(document);
+  }
   const base = document.body.dataset.root || '';
   const src = (code, compact=false) => offline ? previewData.images[code] : base+'bilder/'+code+(compact ? '-sm' : '')+'.webp';
   const $ = (selector, root=document) => root.querySelector(selector);
@@ -81,7 +94,7 @@
     watch('.overview-row:nth-child(even) .overview-photo, .overview-row:nth-child(odd) .overview-info, .story-text','right');
     watch('.scope-list li','right',135,3);
     watch('.photo-block .section-head, .series-head, .related .section-head');
-    watch('.service-row button, .work-card','up',95,3);
+    watch('.service-row button, .detail-photos figure, .work-card','up',95,3);
     // Projekte und Galerie, auch nachträglich eingeblendete Bilder
     watch('.list-intro .page-head, .filterrow, .group-title, .project-heading, .similar-heading');
     watch('.portfolio-card, .showcase-shot, .album-tiles button','up',75);
@@ -243,15 +256,74 @@
     const params = new URLSearchParams(offline ? fragment.split('?')[1] : location.search);
     const menu = $('.menu');
     const nav = $('#hauptmenu');
+    const group = $('.services-nav', nav);
+    const expand = $('.services-toggle', group);
+    const list = $('.services-popover', group);
+    const links = $$('a', list);
+    const compact = matchMedia('(max-width:960px)');
+    let closeTimer;
+    function showServices(open) {
+      clearTimeout(closeTimer);
+      list.hidden = !open;
+      expand.setAttribute('aria-expanded', String(open));
+      if (open) list.scrollTop = 0;
+    }
     function toggle(state) {
+      showServices(false);
       nav.classList.toggle('open',state);
       menu.setAttribute('aria-expanded',String(state));
       menu.setAttribute('aria-label',state ? 'Menü schließen':'Menü öffnen');
+      if (state) nav.scrollTop = 0;
     }
-    menu.addEventListener('click',()=>toggle(!nav.classList.contains('open')));
-    document.addEventListener('click',e=>{if(!e.target.closest('.menu'))toggle(false)},opts);
-    document.addEventListener('keydown',e=>{if(e.key==='Escape' && nav.classList.contains('open')){toggle(false);menu.focus();}},opts);
-    window.addEventListener('resize',()=>{if(innerWidth>960)toggle(false)},opts);
+    group.addEventListener('pointerenter', event => {
+      if (event.pointerType === 'mouse' && !compact.matches) showServices(true);
+    }, opts);
+    group.addEventListener('pointerleave', event => {
+      if (event.pointerType !== 'mouse' || compact.matches) return;
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(() => {
+        if (!group.matches(':hover') && !list.contains(document.activeElement)) showServices(false);
+      }, 160);
+    }, opts);
+    opts.signal.addEventListener('abort', () => clearTimeout(closeTimer), {once:true});
+    expand.addEventListener('click', () => showServices(list.hidden), opts);
+    group.addEventListener('focusout', event => {
+      if (!group.contains(event.relatedTarget)) showServices(false);
+    }, opts);
+    group.addEventListener('keydown', event => {
+      if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
+      event.preventDefault();
+      const direction = event.key === 'ArrowDown' ? 1 : -1;
+      const at = links.indexOf(event.target);
+      if (list.hidden) showServices(true);
+      links[at < 0 ? (direction > 0 ? 0 : links.length - 1) : loop(at + direction,links.length)].focus();
+    }, opts);
+    menu.addEventListener('click', event => {
+      const open = !nav.classList.contains('open');
+      toggle(open);
+      if (open && event.detail === 0) $('a', nav).focus();
+    }, opts);
+    nav.addEventListener('focusout', event => {
+      if (nav.classList.contains('open') && event.relatedTarget &&
+          !nav.contains(event.relatedTarget) && event.relatedTarget !== menu) toggle(false);
+    }, opts);
+    document.addEventListener('click', event => {
+      if (menu.contains(event.target) || expand.contains(event.target)) return;
+      if (!nav.contains(event.target) || event.target.closest('a')) toggle(false);
+    }, opts);
+    document.addEventListener('keydown', event => {
+      if (event.key !== 'Escape') return;
+      if (!list.hidden) {
+        const returnFocus = list.contains(document.activeElement);
+        showServices(false);
+        if (returnFocus) expand.focus();
+      } else if (nav.classList.contains('open')) {
+        toggle(false);
+        menu.focus();
+      }
+    }, opts);
+    compact.addEventListener('change', () => toggle(false), opts);
+    window.addEventListener('pageshow', event => {if (event.persisted) toggle(false)}, opts);
     if($('.hero')) {
       const hero=$('.hero');
       const panels=$$('.hero-panel',hero);
@@ -647,7 +719,10 @@
           : set[at].closest('.service-series')?.querySelector('h3')?.textContent || label;
         pic.alt=$('img',set[at])?.alt || caption;
         pic.src=offline ? src(set[at].dataset.zoom) : $('img',set[at]).src;
-        $('strong',viewer).textContent=caption;
+        const heading=$('.viewbar strong',viewer);
+        if(heading)heading.textContent=set[at].dataset.caption || caption;
+        const credit=$('.viewbar small',viewer);
+        if(credit)credit.textContent=set[at].dataset.credit || '© SteinRex GaLaBau';
         $('#viewer-arrows',viewer).hidden=set.length<2;
       }
       $$('[data-zoom]').forEach(tile=>tile.addEventListener('click',()=>{
@@ -677,6 +752,15 @@
     if(reference){$('.ref-note').hidden=false;$('.ref-note span').textContent=reference;}
     const field=form.elements.service;
     if([...field.options].some(o=>o.value===params.get('leistung')))field.value=params.get('leistung');
+    const message=form.elements.message;
+    const standardHint=message.placeholder;
+    const serviceHints={"abbrucharbeiten":"Was soll entfernt werden? Nennen Sie uns den Belag, die ungefähre Fläche und die Breite des Zugangs.","gruenpflege":"Welche Flächen sollen wir pflegen? Für eine Anfrage zur Baumpflege beschreiben Sie bitte den Baum, seinen Standort und Ihr Anliegen.","gruenschnitt":"Wie lang und hoch ist die Hecke? Beschreiben Sie den gewünschten Schnitt und ob das Schnittgut abgeholt werden soll."};
+    function updateHint(){
+      message.placeholder=serviceHints[field.value] || standardHint;
+    }
+    field.addEventListener('change',updateHint);
+    form.addEventListener('reset',()=>queueMicrotask(updateHint));
+    updateHint();
     const dataForSend=()=>({...Object.fromEntries(new FormData(form)),service:field.selectedOptions[0].textContent,reference});
     function prepareMail() {
       const data=dataForSend();
@@ -785,8 +869,8 @@
     }
     document.addEventListener('click',e=>{
       const a=e.target.closest('a');
-      if(!a)return;
-      if(a.hash==='#start'||a.hash==='#inhalt'||a.hash==='#fotos'){
+      if(!a||e.defaultPrevented)return;
+      if(a.hash==='#start'||a.hash==='#inhalt'||a.hash==='#fotos'||a.closest('.service-index')){
         e.preventDefault();const node=$(a.hash);node.scrollIntoView({block:'start'});if(a.hash!=='#start')node.focus({preventScroll:true});
       }else if(a.hash.startsWith('#/')||a.hash==='#leistungen'){
         if(e.ctrlKey||e.metaKey||e.shiftKey||e.altKey)return;
