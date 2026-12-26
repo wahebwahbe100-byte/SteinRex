@@ -1,0 +1,195 @@
+/* Projektanfrage auf der Kontaktseite */
+.inquiry-form.quote{
+ --pad:clamp(21px,2.1vw,34px);--progress:20%;
+ --ink:var(--green,#0e3125);--accent:#d8fa79;
+ --keyline:#d5ded4;--light:#f3f8e9;
+ background:#fff;border:0;padding:0;overflow:hidden;
+ box-shadow:0 0 0 1px #0e312511,0 12px 34px -12px #112f2230;
+ border-radius:clamp(14px,1.25vw,20px);scroll-margin-top:14px
+}
+.quote-head{
+ padding:calc(var(--pad)*.86) var(--pad) calc(var(--pad)*.7);
+ color:white;background:linear-gradient(112deg,#0d3226 4%,#1b4e39 100%);
+}
+.quote-head h2{
+ display:flex;align-items:center;gap:.45em;font-size:clamp(1.48rem,1.91vw,1.98rem);
+ line-height:1.15;letter-spacing:-.043em;font-weight:700;color:white
+}
+.quote-head h2 svg{width:1.03em;height:1.03em;color:var(--accent);flex:none}
+.quote .quote-head p{margin-top:7px;line-height:1.45;font-size:clamp(.94rem,1.09vw,1.11rem);color:#f0f7ed}
+.quote-steps{
+ display:flex;justify-content:space-between;align-items:center;list-style:none;padding:0;
+ margin:clamp(12px,1.1vw,18px) 0 6px;gap:3px;font-size:clamp(.87rem,1.02vw,1.05rem);
+ font-weight:500;line-height:1.3;letter-spacing:-.018em
+}
+.quote-steps button{display:block;color:#ccded4;padding:.3em 0;transition:color .18s;white-space:nowrap;opacity:1}
+.quote-steps button:disabled{cursor:default}
+.quote-steps button[aria-current]{color:#fff;font-weight:700}
+.quote-steps button.is-complete{color:var(--accent)}
+.quote-steps button:enabled:hover{text-decoration:underline;text-underline-offset:.25em}
+.quote-steps button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.quote-track{height:5px;border-radius:4px;background:#ffffff36;overflow:hidden}
+.quote-track div{width:var(--progress);height:100%;border-radius:inherit;background:var(--accent);transition:width .32s ease}
+.quote #request,.quote noscript p{display:block;margin:0;padding:var(--pad);font-size:1rem}
+.quote noscript a{display:inline;text-decoration:underline}
+.quote #request .ref-note{
+ margin:0 0 17px;border-radius:9px;background:#f2f6ec;padding:10px 14px;
+ font-size:.88rem;color:#48634e
+}
+.quote #request .ref-note span{display:inline;margin-left:.4em;font-weight:600}
+.quote-page{min-width:0;margin:0;padding:0;border:0}
+.quote-page h3{
+ font-size:clamp(1.23rem,1.57vw,1.62rem);font-weight:600;letter-spacing:-.039em;
+ line-height:1.22;margin:0 0 .82em;outline:none
+}
+.quote-page .quote-hint{
+ font-size:.956rem;line-height:1.45;margin:-.72em 0 1.15em;color:#476153
+}
+.quote-grid{
+ display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(10px,.87vw,14px)
+}
+.quote #request .choice{
+ position:relative;display:grid;min-width:0;cursor:pointer;line-height:1.23;text-align:center;
+ -webkit-tap-highlight-color:transparent;touch-action:manipulation;isolation:isolate
+}
+.quote #request .choice input{
+ position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer;
+ border:0;padding:0;z-index:1;appearance:none
+}
+.quote #request .choice-body{
+ position:relative;display:flex;align-items:center;justify-content:center;flex-direction:column;
+ gap:7px;min-height:clamp(78px,6.35vw,103px);height:100%;margin:0;
+ padding:12px 14px;text-align:center;border-radius:11px;border:1.5px solid var(--keyline);
+ box-shadow:inset 0 0 0 .5px var(--keyline);
+ font-size:clamp(.95rem,1.11vw,1.14rem);letter-spacing:-.023em;font-weight:500;line-height:1.25;
+ transition:border-color .16s,background-color .16s,box-shadow .16s
+}
+.quote .area-art{
+ display:block;width:clamp(29px,2.39vw,38px);height:auto;fill:none;stroke:#174c37;stroke-width:1.95;
+ stroke-linecap:round;stroke-linejoin:round;overflow:visible;transition:transform .2s ease-out
+}
+.quote .choice-body::after{
+ content:'';position:absolute;top:8px;right:8px;width:18px;height:18px;border-radius:50%;
+ background:#205139 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='m5 10 3.3 3.2L15 6.8' fill='none' stroke='white' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/contain no-repeat;
+ opacity:0;transform:scale(.7);transition:opacity .15s,transform .15s
+}
+@media(hover:hover){
+ .quote #request .choice:hover .choice-body{background:#f8fbf5;border-color:#789a77;box-shadow:none}
+ .quote .choice:hover .area-art{transform:translateY(-2px)}
+}
+.quote #request .choice input:focus-visible+.choice-body{outline:3px solid #618837;outline-offset:2px}
+.quote #request .choice input:checked+.choice-body{
+ border-color:#205139;background:var(--light);color:#133c29;box-shadow:inset 0 0 0 1px #205139
+}
+.quote .choice input:checked+.choice-body::after{opacity:1;transform:scale(1)}
+.quote #request .service-choices .choice-body{
+ min-height:70px;font-size:clamp(.92rem,1.04vw,1.08rem);gap:10px;
+ flex-direction:row;justify-content:flex-start;padding:12px 28px 12px 16px;text-align:left
+}
+.quote .service-choices .choice:last-child:nth-child(odd){grid-column:1/-1}
+.quote #request .service-choices .choice:last-child:nth-child(odd) .choice-body{flex-direction:row;align-items:center;justify-content:center;min-height:54px;padding-inline:22px}
+.quote .service-choices .icon,.quote .date-choices .icon{width:1.62em;height:1.62em;color:#366b43}
+.quote #request .size-choices .choice-body{min-height:72px;padding-inline:24px}
+.quote #request .quote-note,.quote #request .quote-date{margin:22px 0 8px;font-size:1rem;line-height:1.45}
+.quote #request .quote-note small{font-size:.92em}
+.quote #quote-details{display:block;min-height:110px;line-height:1.5}
+.quote .quote-date input{display:block;background:white;min-height:48px;max-width:100%;appearance:none}
+.quote #request :is(input:not([type=radio],[type=checkbox]),textarea){
+ border:1px solid #cad6ca;border-radius:9px;padding:.82em;scroll-margin-top:14px
+}
+.quote #request :is(input:not([type=radio],[type=checkbox]),textarea):focus{outline:2px solid #7d9d59;outline-offset:1px}
+.quote #request :is(input,textarea)::placeholder{color:#69796f;opacity:1}
+.quote-controls{display:flex;align-items:center;gap:14px;margin-top:clamp(17px,1.42vw,24px)}
+.quote-controls .btn,.quote-restart{
+ flex:1 1 auto;padding:.85em 1em;font-size:clamp(1rem,1.22vw,1.23rem);
+ min-height:clamp(50px,3.8vw,60px);font-weight:600;gap:.72em;letter-spacing:-.02em;
+ border-radius:10px;line-height:1.25;justify-content:center;text-align:center
+}
+.quote .quote-controls .btn:disabled{color:#455c50;background:#e0eae2;cursor:default;opacity:1}
+.quote-controls .btn:enabled:hover,.quote-restart:hover{background:#225740}
+.quote-controls .quote-next:enabled:hover .icon{transform:translateX(3px)}
+.quote-controls .btn:disabled .icon{transform:none}
+.quote .quote-back{
+ display:flex;gap:8px;align-items:center;justify-content:center;flex:none;
+ border-radius:9px;min-height:50px;padding:.75em 1.2em .75em .95em;
+ border:1px solid var(--keyline);font-size:1rem;font-weight:600
+}
+.quote .quote-back:hover{background:#f3f6f1}
+.quote-back .icon{transform:rotate(180deg)}
+.quote-review{padding:16px 19px;margin-bottom:20px;background:#f4f7ed;border-radius:10px}
+.quote-review dl,.quote-review dd{margin:0}
+.quote-review dl{display:grid;gap:6px;line-height:1.4;font-size:.95rem}
+.quote-review dl div{display:grid;grid-template-columns:6.5em minmax(0,1fr);gap:9px}
+.quote-review dt{color:#50654d}
+.quote-review dd{font-weight:500;overflow-wrap:anywhere;white-space:pre-line}
+.quote-review dd{min-width:0}
+.quote-fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+.quote .quote-fields label>span{line-height:1.3}
+.quote #request .form-terms{display:block;margin:15px 0 0}
+.quote .quote-delivery{display:flex;align-items:center;gap:16px;justify-content:space-between;margin-top:16px}
+.quote #request #mailHint{margin:0;flex:1}
+.quote #copy{font-size:.9rem;flex:none}
+.quote #request output:not(:empty),.quote #fallback{display:block;margin-top:15px;line-height:1.45}
+.quote #request output textarea{min-height:160px;margin-top:12px}
+.quote-restart{margin-top:18px;width:100%}
+.quote #request:has(.quote-restart:not([hidden])) output{margin-top:0;background:#f0f7df}
+@media(prefers-reduced-motion:no-preference){
+ .quote-page:not([hidden]){animation:quote-show .24s ease-out}
+ @keyframes quote-show{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+@media(min-width:791px){
+ .contact-page .inquiry-layout{padding-block:clamp(38px,4vw,70px);row-gap:clamp(26px,2.4vw,42px)}
+ .contact-page .inquiry-text{padding-top:.4vw}
+ .contact-page .inquiry-text p:not(.kicker){margin-top:1.18em}
+ .contact-page .contact-list{gap:clamp(16px,1.3vw,22px)}
+ .contact-page .mini-photo{height:clamp(135px,10.5vw,176px);margin-top:clamp(24px,2.1vw,36px)}
+}
+@media(min-width:791px) and (max-width:1060px){
+ .inquiry-form.quote{--pad:20px}
+ .quote #request .service-choices .choice-body{flex-direction:column;padding:11px 6px;gap:6px;justify-content:center;text-align:center}
+}
+@media(max-width:1060px){
+ .quote .choice-body::after{width:16px;height:16px;top:6px;right:6px}
+ body.quote-in-view .wa-contact{visibility:hidden}
+}
+@media(max-width:790px){
+ .inquiry-form.quote{--pad:clamp(16px,4.4vw,25px)}
+ .quote-head h2{font-size:clamp(1.35rem,4.9vw,1.65rem)}
+ .quote .quote-page h3{font-size:clamp(1.17rem,3.8vw,1.43rem)}
+ .quote-head{padding-block:18px 16px}
+ .quote-steps{font-size:clamp(.76rem,2.5vw,.95rem);margin-block:10px 6px}
+ .quote-controls .btn,.quote .quote-back{min-height:48px}
+}
+@media(max-width:560px){
+ .quote .quote-head p{font-size:clamp(.82rem,3.45vw,.96rem);text-wrap:balance}
+ .quote #request .choice-body,.quote #request .service-choices .choice-body{
+  flex-direction:column;justify-content:center;gap:6px;padding:10px 5px;
+  min-height:82px;letter-spacing:-.025em;font-size:clamp(.82rem,3.45vw,.98rem);
+  border-radius:9px;text-align:center;text-wrap:balance;overflow-wrap:anywhere
+ }
+ .quote .area-art{width:30px}
+ .quote-grid{gap:9px}
+ .quote .choice-body::after{width:16px;height:16px;top:5px;right:5px}
+ .quote #request .size-choices .choice-body{padding:13px 10px;min-height:68px}
+ .quote #request .size-choices .choice-body:after{top:3px;right:3px;width:14px;height:14px}
+ .quote .quote-page .quote-hint{margin-top:-.5em;font-size:.875rem}
+ .quote-fields{grid-template-columns:1fr;gap:13px}
+ .quote #request .quote-fields label>span{margin-bottom:5px}
+ .quote .quote-back{padding:.75em;gap:5px;font-size:.925rem}
+ .quote-controls{gap:9px}
+ .quote-controls .quote-send{font-size:.915rem;padding-inline:.6em;gap:.4em;white-space:normal}
+ .quote-controls .quote-send .icon{display:none}
+ .quote .quote-delivery{flex-direction:column;align-items:flex-start;gap:5px;margin-top:12px}
+ .quote-review{padding:12px;margin-bottom:16px}
+ .quote-review dl{font-size:.88rem;gap:6px}
+ .quote-review dl div{grid-template-columns:4.7em minmax(0,1fr);gap:10px}
+}
+@media(max-width:365px){
+ .inquiry-form.quote{--pad:12px}
+ .quote-steps{font-size:.69rem}
+ .quote .quote-page h3{font-size:1.07rem}
+ .quote .quote-back{padding-inline:.5em}
+ .quote .quote-back .icon{display:none}
+ .quote .quote-head p{font-size:.8rem;text-wrap:balance}
+ .quote #request .choice-body,.quote #request .service-choices .choice-body{font-size:.79rem}
+}
